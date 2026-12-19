@@ -1,0 +1,15 @@
+DNSLogs
+| where Domain == "update-office.example"
+| project DNSTime=TimeGenerated, SourceIP, Domain, ResolvedIP
+| join kind=inner (
+    NetworkLogs
+    | project NetworkTime=TimeGenerated, SourceIP, DestinationIP, DestinationPort,
+        BytesSent, BytesReceived, ConnectionID
+) on SourceIP, $left.ResolvedIP == $right.DestinationIP
+| where NetworkTime >= DNSTime and NetworkTime-DNSTime <= 30m
+| extend Delay=NetworkTime-DNSTime
+| project DNSTime, NetworkTime, Delay, SourceIP, Domain, DestinationIP,
+    DestinationPort, BytesSent, BytesReceived, ConnectionID
+// Expected: C03, 1-minute delay, 387 bytes sent and 261 received.
+// Multiple DNS lookups may cause multiple matches per connection in larger data;
+// do not sum correlated bytes without deduplicating ConnectionID.

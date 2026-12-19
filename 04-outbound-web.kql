@@ -1,0 +1,6 @@
+WebLogs
+| where SourceIP == "192.168.10.25" and DestinationIP == "198.51.100.42"
+| project TimeGenerated, Method, Host, Path, StatusCode, RequestID
+| sort by TimeGenerated asc
+// Expected: GET /update and POST /telemetry, both HTTP 200.
+// Inspect the PCAP for actual content; HTTP status codes alone do not prove exfiltration.
